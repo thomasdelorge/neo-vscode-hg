@@ -294,6 +294,29 @@ suite("commits view", () => {
         }
     });
 
+    test("never runs a branch name as an option", async () => {
+        const evil = "--config=alias.update=!echo x > pwned";
+        const clone = realpath(tmp.dirSync().name);
+        const cloneHg = (...args: string[]) =>
+            hg("-R", clone, "--cwd", clone, ...args);
+        hg("init", clone);
+        cloneHg("branch", "-q", "--", evil);
+        fs.writeFileSync(path.join(clone, "a"), "a");
+        cloneHg("commit", "-q", "-A", "-m", "a");
+
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(clone);
+        const cloneRepository = (await opened) as Repository;
+        try {
+            await cloneRepository.update(evil);
+            // nothing to move: the call must only leave the name alone
+            await cloneRepository.rebaseTopic("none", evil).catch(() => undefined);
+            assert.ok(!fs.existsSync(path.join(clone, "pwned")));
+        } finally {
+            model.close(cloneRepository);
+        }
+    });
+
     test("concurrent file lists do not get mixed up", async () => {
         const [a, b] = await Promise.all([
             repository.getCommitStatus(second),

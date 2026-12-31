@@ -16,7 +16,7 @@
     "bugs": {
         "url": "https://github.com/thomasdelorge/neo-vscode-hg/issues"
     },
-    "version": "1.13.0",
+    "version": "1.13.1",
     "engines": {
         "vscode": "^1.86.0"
     },

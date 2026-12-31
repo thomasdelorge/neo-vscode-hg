@@ -927,7 +927,8 @@ export class Repository {
         const args = ["update", "-q"];
 
         if (treeish) {
-            args.push(treeish);
+            // names come from the repository: never a separate argument
+            args.push(`--rev=${treeish}`);
         }
 
         if (opts && opts.discard) {
@@ -1291,7 +1292,7 @@ export class Repository {
     ): Promise<number> {
         const args = [command, "-q"];
         if (options && options.branch) {
-            args.push("-b", options.branch);
+            args.push(`--branch=${options.branch}`);
         }
         if (options && options.revs) {
             for (const rev of options.revs) {
@@ -1312,7 +1313,7 @@ export class Repository {
     ): Promise<number> {
         const args = ["incoming", "-q"];
         if (options && options.branch) {
-            args.push("-b", options.branch);
+            args.push(`--branch=${options.branch}`);
         }
 
         // have any of our bookmarks changed on the remote?
@@ -1352,7 +1353,7 @@ export class Repository {
         try {
             const args = ["outgoing", "-q"];
             if (options && options.branch) {
-                args.push("-b", options.branch);
+                args.push(`--branch=${options.branch}`);
             }
 
             return options && options.bookmarks && options.bookmarks.length
@@ -1387,7 +1388,7 @@ export class Repository {
 
         const args = ["outgoing", "-q"];
         if (options && options.branch) {
-            args.push("-b", options.branch);
+            args.push(`--branch=${options.branch}`);
         }
         args.push("-T", "{rev}:{node}:{join(bookmarks,'\\t')}\\n");
 
@@ -1416,12 +1417,12 @@ export class Repository {
         const args = ["pull", "-q"];
 
         if (options && options.branch) {
-            args.push("-b", options.branch);
+            args.push(`--branch=${options.branch}`);
         }
 
         if (options && options.bookmarks) {
             for (const bookmark of options.bookmarks) {
-                args.push("-B", bookmark);
+                args.push(`--bookmark=${bookmark}`);
             }
         }
 
@@ -1456,12 +1457,12 @@ export class Repository {
         }
 
         if (options && options.branch) {
-            args.push("-b", options.branch);
+            args.push(`--branch=${options.branch}`);
         }
 
         if (options && options.bookmarks) {
             for (const bookmark of options.bookmarks) {
-                args.push("-B", bookmark);
+                args.push(`--bookmark=${bookmark}`);
             }
         }
 
@@ -1514,7 +1515,7 @@ export class Repository {
 
     async merge(revQuery: string): Promise<IMergeResult> {
         try {
-            await this.run(["merge", "-r", revQuery]);
+            await this.run(["merge", `--rev=${revQuery}`]);
             return {
                 unresolvedCount: 0,
             };
@@ -1580,8 +1581,8 @@ export class Repository {
                 )}) and extra("branch", ${literal(
                     branch
                 )}) and not public() and not obsolete())`,
-                "-d",
-                branch,
+                // one argument: hg runs a "--config=..." found anywhere else
+                `--dest=max(branch(${literal(branch)}))`,
                 // merges what it can, never prompts, stops on any conflict
                 "--tool",
                 ":merge",
@@ -1631,7 +1632,7 @@ export class Repository {
         const disposables: IDisposable[] = [];
         try {
             const messageArgs = asciiOnly(message)
-                ? ["-m", message]
+                ? [`--message=${message}`]
                 : ["-l", await writeStringToTempFile(message, disposables)];
             await this.run(["metaedit", "-r", node, ...messageArgs]);
         } finally {
@@ -1815,7 +1816,7 @@ export class Repository {
         }
 
         if (branch) {
-            args.push("-b", branch);
+            args.push(`--branch=${branch}`);
         }
 
         if (follow) {

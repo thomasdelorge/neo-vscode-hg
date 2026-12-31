@@ -1,3 +1,9 @@
+# **v1.13.1**
+
+## Security
+
+-   A branch or bookmark named like an option (`--config=...`) could run commands on **Update...**, merge, push, pull and rebase
+
 # **v1.13.0**
 
 ## What's New
