@@ -4,7 +4,7 @@
 
 Neo Hg is a fork of [Hg by Ben Crowl](https://github.com/mrcrowl/vscode-hg) that adds a [Commits view](#commits-view) to the Source Control sidebar: a commit graph with search, changed files and diffs. It requires VS Code 1.86 or later. Disable or uninstall the original Hg extension first, as the two can't run together; your `hg.*` settings carry over.
 
-This fork adds [topic](https://www.mercurial-scm.org/doc/evolution/tutorials/topic-tutorial.html) support, revision numbers, and a right-click menu on commits: copy hash or message, amend the message of a draft commit (needs `evolve`), rebase a topic onto the head of its branch (nothing changes on any conflict).
+This fork adds [topic](https://www.mercurial-scm.org/doc/evolution/tutorials/topic-tutorial.html) support, revision numbers, and a right-click menu on commits: copy hash or message, amend the message of a draft commit (needs `evolve`), rebase a topic onto the head of its branch (nothing changes on any conflict), move a topic commit, alone or with its topic parents, onto `default` (needs `evolve`).
 
 # Install / update
 

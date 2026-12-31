@@ -87,5 +87,7 @@
     "command.commitsCopyMessage": "Copy Message",
     "command.commitsAmendMessage": "Amend Message...",
     "command.commitsRebaseTopic": "Rebase Topic onto Branch Head",
+    "command.commitsMoveToDefault": "Move Commit to default",
+    "command.commitsMoveStackToDefault": "Move Commit and Parents to default",
     "view.commits": "Commits"
 }

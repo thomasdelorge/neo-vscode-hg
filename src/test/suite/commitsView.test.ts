@@ -303,6 +303,84 @@ suite("commits view", () => {
         }
     });
 
+    test("moves topic commits to default", async function () {
+        const config = "[extensions]\nevolve =\ntopic =\n";
+        try {
+            hg("--config", "extensions.evolve=", "help", "metaedit");
+        } catch (e) {
+            this.skip();
+        }
+        const clone = realpath(tmp.dirSync().name);
+        const cloneHg = (...args: string[]) =>
+            hg("-R", clone, "--cwd", clone, ...args);
+        const put = (name: string, content: string) => {
+            fs.writeFileSync(path.join(clone, name), content);
+            cloneHg("commit", "-q", "-A", "-m", name);
+        };
+        const nodeOf = (desc: string) =>
+            cloneHg("log", "-r", `desc("re:^${desc}$")`, "-T", "{node}");
+        const graph = (desc: string) =>
+            cloneHg(
+                "log",
+                "-r",
+                `desc("re:^${desc}$")`,
+                "-T",
+                "{p1node|short}={topic}"
+            );
+        const short = (desc: string) => nodeOf(desc).slice(0, 12);
+
+        hg("init", clone);
+        fs.writeFileSync(path.join(clone, ".hg", "hgrc"), config);
+        put("base", "base");
+        cloneHg("phase", "-q", "--public", "-r", ".");
+        cloneHg("topics", "-q", "feat");
+        for (const name of ["one", "two", "three", "four"]) {
+            put(name, name);
+        }
+        cloneHg("update", "-q", "default");
+        put("main", "main");
+        cloneHg("update", "-q", "feat");
+
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(clone);
+        const cloneRepository = (await opened) as Repository;
+        try {
+            // a middle commit, alone: the others stay on the topic
+            await cloneRepository.moveToDefault(nodeOf("two"), false);
+            assert.strictEqual(graph("two"), `${short("main")}=`);
+            assert.strictEqual(graph("three"), `${short("one")}=feat`);
+            assert.strictEqual(graph("four"), `${short("three")}=feat`);
+
+            // with its parents: the commit above follows
+            await cloneRepository.moveToDefault(nodeOf("three"), true);
+            assert.strictEqual(graph("one"), `${short("two")}=`);
+            assert.strictEqual(graph("three"), `${short("one")}=`);
+            assert.strictEqual(graph("four"), `${short("three")}=feat`);
+            assert.strictEqual(cloneHg("log", "-r", "orphan()"), "");
+            assert.strictEqual(cloneHg("status"), "");
+
+            // an untracked file in the way, then a conflict: nothing moves
+            cloneHg("update", "-q", "default");
+            put("clash", "theirs");
+            cloneHg("update", "-q", "feat");
+            const move = () =>
+                cloneRepository.moveToDefault(nodeOf("four"), false);
+            fs.writeFileSync(path.join(clone, "clash"), "mine");
+            await assert.rejects(move(), /untracked/);
+            fs.unlinkSync(path.join(clone, "clash"));
+            put("clash", "ours");
+            cloneHg("commit", "-q", "--amend", "-m", "ours");
+            const stacked = cloneHg("log", "-T", "{node}");
+            await assert.rejects(
+                cloneRepository.moveToDefault(nodeOf("ours"), true),
+                /nothing changed/
+            );
+            assert.strictEqual(cloneHg("log", "-T", "{node}"), stacked);
+        } finally {
+            model.close(cloneRepository);
+        }
+    });
+
     test("never runs a branch name as an option", async () => {
         const evil = "--config=alias.update=!echo x > pwned";
         const clone = realpath(tmp.dirSync().name);

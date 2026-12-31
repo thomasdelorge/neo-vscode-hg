@@ -1586,6 +1586,86 @@ export class Repository {
         return this.runRebase(["-s", source, dest]);
     }
 
+    // Moves a topic commit, with its topic ancestors if `withParents`, onto the
+    // head of default and out of its topic. The other commits stay on the topic.
+    // Needs the evolve extension.
+    async moveToDefault(node: string, withParents: boolean): Promise<void> {
+        await this.checkCanRebase();
+        const evolve = await this.run(["config", "extensions.evolve"]).then(
+            ({ stdout }) => !stdout.startsWith("!"),
+            () => false
+        );
+        if (!evolve) {
+            throw new Error("Moving a commit needs the evolve extension.");
+        }
+
+        // [node, first parent] of each commit
+        const log = async (revset: string) => {
+            const { stdout } = await this.run([
+                "--hidden",
+                "log",
+                "-r",
+                revset,
+                "-T",
+                "{node} {p1node}\n",
+            ]);
+            return stdout
+                .split("\n")
+                .filter((line) => !!line)
+                .map((line) => line.split(" "));
+        };
+
+        const moved = await log(
+            withParents
+                ? `::${node} and extra("topic") and not public() and not obsolete()`
+                : node
+        );
+        const parents = new Map(moved.map(([n, p1]) => [n, p1]));
+        const revs = [...parents.keys()].join("+");
+        const [head] = await log("max(branch(default) and not obsolete())");
+        if (!head) {
+            throw new Error("There is no default branch.");
+        }
+        const dest = head[0];
+        const children = await log(
+            `children(${revs}) - (${revs}) - obsolete()`
+        );
+        if (children.some(([, p1]) => !parents.has(p1))) {
+            throw new Error("This commit is merged: move it by hand.");
+        }
+
+        // try everything before changing anything
+        await this.checkUntracked(`(${revs})::`, dest);
+        if (withParents) {
+            // the commits above follow: one dry run covers the whole stack
+            await this.dryRunRebase(["-s", `roots(${revs})`, "-d", dest]);
+        } else {
+            await this.dryRunRebase(["-r", node, "-d", dest]);
+            for (const [child, p1] of children) {
+                await this.dryRunRebase(["-s", child, "-d", parents.get(p1)!]);
+            }
+        }
+
+        // shortcut: several commands, not one transaction. If one fails despite
+        // the dry runs, "hg evolve" or "hg unamend" finishes the job by hand.
+        await this.runRebase(["-r", revs, "-d", dest]);
+        const rewritten = await log(
+            `(allsuccessors(${revs}) + ${revs}) - obsolete()`
+        );
+        await this.run([
+            "topic",
+            "--clear",
+            "-r",
+            rewritten.map(([n]) => n).join("+"),
+        ]);
+        for (const [child, p1] of children) {
+            const [onto] = withParents
+                ? await log(`(allsuccessors(${p1}) + ${p1}) - obsolete()`)
+                : [[parents.get(p1)!]];
+            await this.runRebase(["-s", child, "-d", onto[0]]);
+        }
+    }
+
     private async checkCanRebase(): Promise<void> {
         const state = path.join(this.repositoryRoot, ".hg", "rebasestate");
         if (fs.existsSync(state)) {

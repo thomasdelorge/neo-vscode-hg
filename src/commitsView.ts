@@ -139,6 +139,8 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                 "copyMessage",
                 "amendMessage",
                 "rebaseTopic",
+                "moveToDefault",
+                "moveStackToDefault",
             ].map((type) =>
                 commands.registerCommand(`hg.commits.${type}`, (context) =>
                     this.onMessage({ type, node: context?.node })
@@ -653,6 +655,19 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                 );
                 return;
             }
+            case "moveToDefault":
+            case "moveStackToDefault":
+                if (!commit.topic || commit.phase === "public") {
+                    return;
+                }
+                await repository.moveToDefault(
+                    node,
+                    message.type === "moveStackToDefault"
+                );
+                window.showInformationMessage(
+                    localize("commits.moved", "{0} moved to default.", short)
+                );
+                return;
             case "amendMessage": {
                 if (commit.phase === "public") {
                     return;

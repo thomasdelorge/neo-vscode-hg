@@ -1,5 +1,9 @@
 # **v1.14.0**
 
+## What's New
+
+-   **Move Commit to default** and **Move Commit and Parents to default** in the context menu of a commit with a topic (needs the `evolve` extension)
+
 ## Fixes
 
 -   A conflicting **Rebase Topic** could leave files of the topic in the working directory. It is now tried in memory first, and nothing changes on conflict

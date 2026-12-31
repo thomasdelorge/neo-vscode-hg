@@ -1693,6 +1693,15 @@ export class Repository implements IDisposable, QuickDiffProvider {
         );
     }
 
+    public async moveToDefault(
+        node: string,
+        withParents: boolean
+    ): Promise<void> {
+        await this.run(Operation.Commit, () =>
+            this.repository.moveToDefault(node, withParents)
+        );
+    }
+
     public async editMessage(node: string, message: string): Promise<void> {
         await this.run(Operation.Commit, () =>
             this.repository.editMessage(node, message)

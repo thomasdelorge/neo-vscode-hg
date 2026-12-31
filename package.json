@@ -16,7 +16,7 @@
     "bugs": {
         "url": "https://github.com/thomasdelorge/neo-vscode-hg/issues"
     },
-    "version": "1.13.2",
+    "version": "1.14.0",
     "engines": {
         "vscode": "^1.86.0"
     },
@@ -378,6 +378,16 @@
                 "command": "hg.commits.rebaseTopic",
                 "title": "%command.commitsRebaseTopic%",
                 "category": "Hg"
+            },
+            {
+                "command": "hg.commits.moveToDefault",
+                "title": "%command.commitsMoveToDefault%",
+                "category": "Hg"
+            },
+            {
+                "command": "hg.commits.moveStackToDefault",
+                "title": "%command.commitsMoveStackToDefault%",
+                "category": "Hg"
             }
         ],
         "views": {
@@ -643,6 +653,14 @@
                 },
                 {
                     "command": "hg.commits.rebaseTopic",
+                    "when": "false"
+                },
+                {
+                    "command": "hg.commits.moveToDefault",
+                    "when": "false"
+                },
+                {
+                    "command": "hg.commits.moveStackToDefault",
                     "when": "false"
                 }
             ],
@@ -963,6 +981,16 @@
                     "command": "hg.commits.rebaseTopic",
                     "when": "webviewId == hg.commits && webviewSection == commit && hasTopic",
                     "group": "edit@2"
+                },
+                {
+                    "command": "hg.commits.moveToDefault",
+                    "when": "webviewId == hg.commits && webviewSection == commit && hasTopic && amendable",
+                    "group": "edit@3"
+                },
+                {
+                    "command": "hg.commits.moveStackToDefault",
+                    "when": "webviewId == hg.commits && webviewSection == commit && hasTopic && amendable",
+                    "group": "edit@4"
                 }
             ]
         },
