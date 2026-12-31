@@ -1,3 +1,10 @@
+# **v1.14.0**
+
+## Fixes
+
+-   A conflicting **Rebase Topic** could leave files of the topic in the working directory. It is now tried in memory first, and nothing changes on conflict
+-   Untracked files are never overwritten by it
+
 # **v1.13.2**
 
 ## Security

@@ -285,10 +285,19 @@ suite("commits view", () => {
 
             onMain("B\n1\n2\n3\nZ\n");
             const before = tip();
-            await assert.rejects(rebase(), /aborted/);
+            await assert.rejects(rebase(), /nothing changed/);
             assert.strictEqual(tip(), before);
             assert.strictEqual(cloneHg("status"), "");
             assert.ok(!fs.existsSync(path.join(clone, ".hg", "rebasestate")));
+
+            // from default, "rebase --abort" left the topic's files behind
+            cloneHg("update", "-q", "feat");
+            put("added", "x", "adds a file");
+            cloneHg("update", "-q", "default");
+            const parent = tip();
+            await assert.rejects(rebase(), /nothing changed/);
+            assert.strictEqual(tip(), parent);
+            assert.strictEqual(cloneHg("status"), "");
         } finally {
             model.close(cloneRepository);
         }

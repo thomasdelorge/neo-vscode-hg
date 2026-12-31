@@ -1565,6 +1565,28 @@ export class Repository {
     // Moves the draft commits of a topic onto the head of their branch, or
     // leaves everything as it was. False if they are there already.
     async rebaseTopic(topic: string, branch: string): Promise<boolean> {
+        await this.checkCanRebase();
+        const literal = (value: string) =>
+            quoteRevsetString(`literal:${value}`);
+        const source = `roots(extra("topic", ${literal(
+            topic
+        )}) and extra("branch", ${literal(
+            branch
+        )}) and not public() and not obsolete())`;
+        // one argument: hg runs a "--config=..." found anywhere else
+        const dest = `--dest=max(branch(${literal(branch)}))`;
+
+        if (!(await this.dryRunRebase(["-s", source, dest]))) {
+            return false;
+        }
+        await this.checkUntracked(
+            `(${source})::`,
+            `max(branch(${literal(branch)}))`
+        );
+        return this.runRebase(["-s", source, dest]);
+    }
+
+    private async checkCanRebase(): Promise<void> {
         const state = path.join(this.repositoryRoot, ".hg", "rebasestate");
         if (fs.existsSync(state)) {
             // never abort a rebase we did not start
@@ -1573,31 +1595,75 @@ export class Repository {
         if ((await this.run(["status", "-q"])).stdout) {
             throw new Error("Commit or shelve your changes first.");
         }
+    }
 
-        const literal = (value: string) =>
-            quoteRevsetString(`literal:${value}`);
+    // A rebase overwrites an untracked file with the version of a commit.
+    private async checkUntracked(moved: string, dest: string): Promise<void> {
+        const list = async (args: string[]) =>
+            (await this.run(args)).stdout.split("\0").filter((f) => !!f);
+        const untracked = await list(["status", "-un0"]);
+        if (!untracked.length) {
+            return;
+        }
+        const written = new Set([
+            ...(await list(["status", "--rev", ".", "--rev", dest, "-an0"])),
+            ...(await list([
+                "log",
+                "-r",
+                moved,
+                "-T",
+                "{files % '{file}\\0'}",
+            ])),
+        ]);
+        const clashes = untracked.filter((file) => written.has(file));
+        if (clashes.length) {
+            throw new Error(
+                `Move away these untracked files first: ${clashes.join(", ")}`
+            );
+        }
+    }
+
+    // merges what it can, never prompts, stops on any conflict
+    private rebaseArgs(args: string[]): string[] {
+        return [
+            "--config",
+            "ui.interactive=no",
+            "--config",
+            "ui.origbackuppath=.hg/origbackups",
+            "--config",
+            "extensions.rebase=",
+            "rebase",
+            "--tool",
+            ":merge",
+            ...args,
+        ];
+    }
+
+    // Rebases in memory, leaving the working directory alone: after a conflict,
+    // "rebase --abort" can leave files of the commits behind. False if there is
+    // nothing to move.
+    private async dryRunRebase(args: string[]): Promise<boolean> {
         try {
-            await this.run([
-                "--config",
-                "ui.interactive=no",
-                "--config",
-                "ui.origbackuppath=.hg/origbackups",
-                "--config",
-                "extensions.rebase=",
-                "rebase",
-                "-s",
-                `roots(extra("topic", ${literal(
-                    topic
-                )}) and extra("branch", ${literal(
-                    branch
-                )}) and not public() and not obsolete())`,
-                // one argument: hg runs a "--config=..." found anywhere else
-                `--dest=max(branch(${literal(branch)}))`,
-                // merges what it can, never prompts, stops on any conflict
-                "--tool",
-                ":merge",
-            ]);
+            await this.run(this.rebaseArgs(["--dry-run", ...args]));
         } catch (e) {
+            if (/nothing to rebase/.test(e.stdout)) {
+                return false;
+            }
+            if (/hit a merge conflict/.test(`${e.stdout}${e.stderr}`)) {
+                throw new Error(
+                    "Conflicts: rebase not started, nothing changed."
+                );
+            }
+            throw e;
+        }
+        return true;
+    }
+
+    private async runRebase(args: string[]): Promise<boolean> {
+        try {
+            await this.run(this.rebaseArgs(args));
+        } catch (e) {
+            const state = path.join(this.repositoryRoot, ".hg", "rebasestate");
             if (fs.existsSync(state)) {
                 await this.run([
                     "--config",
@@ -1605,9 +1671,7 @@ export class Repository {
                     "rebase",
                     "--abort",
                 ]);
-                throw new Error(
-                    `Conflicts: rebase of topic ${topic} onto ${branch} aborted, nothing changed.`
-                );
+                throw new Error("Rebase failed and was aborted.");
             }
             if (/nothing to rebase/.test(e.stdout)) {
                 return false;
