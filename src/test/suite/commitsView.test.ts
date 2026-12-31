@@ -186,6 +186,59 @@ suite("commits view", () => {
         }
     });
 
+    // needs the evolve extension (hg-evolve)
+    test("amends a message below other commits", async function () {
+        const config = "[extensions]\nevolve =\ntopic =\n";
+        try {
+            hg("--config", "extensions.evolve=", "help", "metaedit");
+        } catch (e) {
+            this.skip();
+        }
+        const clone = realpath(tmp.dirSync().name);
+        hg("clone", "-q", "-U", cwd, clone);
+        const cloneHg = (...args: string[]) =>
+            hg("-R", clone, "--cwd", clone, ...args);
+        fs.writeFileSync(path.join(clone, ".hg", "hgrc"), config);
+        cloneHg("phase", "-q", "--draft", "--force", "-r", "all()");
+        cloneHg("update", "-q", merge);
+        cloneHg("topics", "feat");
+        for (const name of ["one", "two"]) {
+            fs.writeFileSync(path.join(clone, name), name);
+            cloneHg("commit", "-q", "-A", "-m", name);
+        }
+
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(clone);
+        const cloneRepository = (await opened) as Repository;
+        try {
+            const [, one] = await cloneRepository.getCommitLog(
+                { type: "all" },
+                10
+            );
+            const edited = "\u2728 one\n\nSigned-off-by: Test Person";
+
+            fs.writeFileSync(path.join(clone, "two"), "dirty");
+            await assert.rejects(
+                cloneRepository.editMessage(one.node, edited),
+                /shelve/
+            );
+            cloneHg("revert", "-q", "--no-backup", "two");
+
+            await cloneRepository.editMessage(one.node, edited);
+            const [two, newOne] = await cloneRepository.getCommitLog(
+                { type: "current" },
+                10
+            );
+            assert.strictEqual(newOne.desc, edited);
+            assert.strictEqual(two.desc, "two");
+            assert.strictEqual(two.p1node, newOne.node);
+            assert.strictEqual(two.topic, "feat");
+            assert.strictEqual(cloneHg("log", "-r", "orphan()"), "");
+        } finally {
+            model.close(cloneRepository);
+        }
+    });
+
     test("concurrent file lists do not get mixed up", async () => {
         const [a, b] = await Promise.all([
             repository.getCommitStatus(second),

@@ -270,6 +270,7 @@ input::placeholder {
 }
 
 .merge .message,
+.rev,
 .author,
 .directory,
 .note,
@@ -277,7 +278,7 @@ input::placeholder {
     color: var(--vscode-descriptionForeground);
 }
 
-#list:focus-within .selected :is(.message, .author, .directory) {
+#list:focus-within .selected :is(.rev, .message, .author, .directory) {
     color: inherit;
 }
 
@@ -382,4 +383,11 @@ input::placeholder {
     color: var(--vscode-badge-background);
     background: transparent;
     border: 1px solid var(--vscode-badge-background);
+}
+
+.rev {
+    flex: none;
+    margin-right: 6px;
+    font-family: var(--vscode-editor-font-family);
+    font-size: 0.9em;
 }

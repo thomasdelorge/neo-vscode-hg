@@ -1,3 +1,10 @@
+# **v1.12.0**
+
+## What's New
+
+-   Context menu on a commit of the **Commits** view: **Copy Hash**, **Copy Message**, **Amend Message...** for commits which are not public (needs the `evolve` extension; descendants are restacked)
+-   Local revision number of each commit
+
 # **v1.11.0**
 
 ## What's New

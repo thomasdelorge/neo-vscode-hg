@@ -16,7 +16,7 @@
     "bugs": {
         "url": "https://github.com/thomasdelorge/neo-vscode-hg/issues"
     },
-    "version": "1.11.0",
+    "version": "1.12.0",
     "engines": {
         "vscode": "^1.86.0"
     },
@@ -358,6 +358,21 @@
                 "title": "%command.commitsShow%",
                 "category": "Hg",
                 "icon": "$(history)"
+            },
+            {
+                "command": "hg.commits.copyHash",
+                "title": "%command.commitsCopyHash%",
+                "category": "Hg"
+            },
+            {
+                "command": "hg.commits.copyMessage",
+                "title": "%command.commitsCopyMessage%",
+                "category": "Hg"
+            },
+            {
+                "command": "hg.commits.amendMessage",
+                "title": "%command.commitsAmendMessage%",
+                "category": "Hg"
             }
         ],
         "views": {
@@ -608,6 +623,18 @@
                 {
                     "command": "hg.commits.show",
                     "when": "config.hg.enabled && !hg.missing && hgOpenRepositoryCount != 0 && !hg.originalEnabled"
+                },
+                {
+                    "command": "hg.commits.copyHash",
+                    "when": "false"
+                },
+                {
+                    "command": "hg.commits.copyMessage",
+                    "when": "false"
+                },
+                {
+                    "command": "hg.commits.amendMessage",
+                    "when": "false"
                 }
             ],
             "scm/title": [
@@ -905,6 +932,23 @@
                     "command": "hg.commits.refresh",
                     "when": "view == hg.commits",
                     "group": "navigation"
+                }
+            ],
+            "webview/context": [
+                {
+                    "command": "hg.commits.copyHash",
+                    "when": "webviewId == hg.commits && webviewSection == commit",
+                    "group": "copy@1"
+                },
+                {
+                    "command": "hg.commits.copyMessage",
+                    "when": "webviewId == hg.commits && webviewSection == commit",
+                    "group": "copy@2"
+                },
+                {
+                    "command": "hg.commits.amendMessage",
+                    "when": "webviewId == hg.commits && webviewSection == commit && amendable",
+                    "group": "edit@1"
                 }
             ]
         },

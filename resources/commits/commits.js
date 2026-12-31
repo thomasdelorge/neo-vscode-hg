@@ -124,12 +124,19 @@
         const commit = state.commits[item.index];
         const row = state.graph[item.index];
         el.classList.add("commit", commit.phase);
+        // native context menu: see "webview/context" in package.json
+        el.dataset.vscodeContext = JSON.stringify({
+            webviewSection: "commit",
+            node: commit.node,
+            amendable: commit.phase !== "public",
+        });
         if (commit.merge) el.classList.add("merge");
         el.setAttribute("aria-level", "1");
 
         el.appendChild(
             row ? graph(row, commit) : element("span", "graph-space")
         );
+        el.appendChild(element("span", "rev", String(commit.rev)));
         if (commit.topic) {
             const badge = element("span", "badge topic", commit.topic);
             badge.title = `Topic ${commit.topic}`;
@@ -157,7 +164,7 @@
         el.appendChild(actions);
 
         el.title = [
-            `${commit.node.slice(0, 12)} \u00b7 ${commit.phase}${
+            `${commit.rev}:${commit.node.slice(0, 12)} \u00b7 ${commit.phase}${
                 commit.workingParent ? " \u00b7 working directory parent" : ""
             }`,
             commit.author,

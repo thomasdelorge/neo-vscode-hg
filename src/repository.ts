@@ -1687,6 +1687,12 @@ export class Repository implements IDisposable, QuickDiffProvider {
     }
 
     @throttle
+    public async editMessage(node: string, message: string): Promise<void> {
+        await this.run(Operation.Commit, () =>
+            this.repository.editMessage(node, message)
+        );
+    }
+
     public async annotate(uri: Uri, rev?: string): Promise<ILineAnnotation[]> {
         return await this.run(Operation.Annotate, () => {
             const filePath = this.mapFileUriToRepoRelativePath(uri);

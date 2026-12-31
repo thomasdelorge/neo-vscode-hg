@@ -1555,6 +1555,41 @@ export class Repository {
         };
     }
 
+    // needs the evolve extension, for "metaedit"
+    async editMessage(node: string, message: string): Promise<void> {
+        const { stdout: children } = await this.run([
+            "log",
+            "-r",
+            `descendants(${node}) - ${node}`,
+            "-T",
+            "x",
+        ]);
+        // "evolve" refuses uncommitted changes: fail before orphaning anything
+        if (children && (await this.run(["status", "-q"])).stdout) {
+            throw new Error(
+                "Commit or shelve your changes first: this commit has descendants."
+            );
+        }
+
+        const disposables: IDisposable[] = [];
+        try {
+            const messageArgs = asciiOnly(message)
+                ? ["-m", message]
+                : ["-l", await writeStringToTempFile(message, disposables)];
+            await this.run(["metaedit", "-r", node, ...messageArgs]);
+        } finally {
+            dispose(disposables);
+        }
+
+        if (children) {
+            await this.run([
+                "evolve",
+                "--rev",
+                `orphan() and descendants(${node})`,
+            ]);
+        }
+    }
+
     async getLastCommitMessage(): Promise<string> {
         const { stdout: message } = await this.run([
             "log",

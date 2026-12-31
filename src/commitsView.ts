@@ -133,6 +133,12 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
             commands.registerCommand("hg.commits.refresh", () =>
                 this.load(true)
             ),
+            // context menu of a commit row: the argument comes from the webview
+            ...["copyHash", "copyMessage", "amendMessage"].map((type) =>
+                commands.registerCommand(`hg.commits.${type}`, (context) =>
+                    this.onMessage({ type, node: context?.node })
+                )
+            ),
             commands.registerCommand(
                 "hg.commits.show",
                 (sourceControl?: SourceControl) => this.show(sourceControl)
@@ -198,7 +204,7 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${asset("commits.css")}">
 </head>
-<body>
+<body data-vscode-context='{"preventDefaultContextMenuItems": true}'>
 <div id="bar">
 <div id="views" role="group" aria-label="View">${views
             .map(
@@ -413,6 +419,7 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                     : [],
                 commits: commits.map((c) => ({
                     node: c.node,
+                    rev: c.rev,
                     phase: c.phase,
                     workingParent: c.graphnode === "@",
                     active: c.activebookmark,
@@ -608,12 +615,40 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                 return;
             }
             case "copy":
+            case "copyHash":
                 await env.clipboard.writeText(short);
                 window.setStatusBarMessage(
                     localize("commits.copied", "Copied {0}", short),
                     2000
                 );
                 return;
+            case "copyMessage":
+                await env.clipboard.writeText(commit.desc);
+                return;
+            case "amendMessage": {
+                if (commit.phase === "public") {
+                    return;
+                }
+                // shortcut: only the first line is edited and the rest is kept;
+                // open an editor if bodies ever need rewriting
+                const [subject, ...body] = commit.desc.split("\n");
+                const edited = await window.showInputBox({
+                    prompt: localize(
+                        "commits.amend title",
+                        "Amend message of {0}",
+                        short
+                    ),
+                    value: subject,
+                    ignoreFocusOut: true,
+                });
+                if (edited?.trim() && edited !== subject) {
+                    await repository.editMessage(
+                        node,
+                        [edited, ...body].join("\n")
+                    );
+                }
+                return;
+            }
         }
     }
 
