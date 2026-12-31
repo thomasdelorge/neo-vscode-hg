@@ -277,3 +277,7 @@ export function asciiOnly(text: string): boolean {
 export async function delay(millis: number): Promise<any> {
     return new Promise((c, _e) => setTimeout(c, millis));
 }
+
+// hg must not read global options placed after the command ("strictflags"):
+// ours come before it.
+export const HGPLAIN = "+strictflags";

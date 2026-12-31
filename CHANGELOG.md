@@ -1,3 +1,9 @@
+# **v1.13.2**
+
+## Security
+
+-   Hardened the way arguments are passed to hg. Update from any earlier version
+
 # **v1.13.1**
 
 ## Security
