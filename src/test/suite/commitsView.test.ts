@@ -239,6 +239,61 @@ suite("commits view", () => {
         }
     });
 
+    test("rebases a topic, or aborts on conflict", async function () {
+        try {
+            hg("--config", "extensions.topic=", "help", "topics");
+        } catch (e) {
+            this.skip();
+        }
+        const clone = realpath(tmp.dirSync().name);
+        const cloneHg = (...args: string[]) =>
+            hg("-R", clone, "--cwd", clone, ...args);
+        const put = (name: string, content: string, text: string) => {
+            fs.writeFileSync(path.join(clone, name), content);
+            cloneHg("commit", "-q", "-A", "-m", text);
+        };
+        const tip = () => cloneHg("log", "-r", ".", "-T", "{node}");
+        const onMain = (content: string) => {
+            cloneHg("update", "-q", "default");
+            put("f", content, "main");
+            cloneHg("phase", "-q", "--public", "-r", ".");
+            cloneHg("update", "-q", "feat");
+        };
+
+        hg("init", clone);
+        fs.writeFileSync(
+            path.join(clone, ".hg", "hgrc"),
+            "[extensions]\ntopic =\n"
+        );
+        put("f", "a\n1\n2\n3\nz\n", "base");
+        cloneHg("phase", "-q", "--public", "-r", ".");
+        cloneHg("topics", "-q", "feat");
+        put("f", "A\n1\n2\n3\nz\n", "on feat");
+        onMain("a\n1\n2\n3\nZ\n");
+
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(clone);
+        const cloneRepository = (await opened) as Repository;
+        const rebase = () => cloneRepository.rebaseTopic("feat", "default");
+        try {
+            assert.strictEqual(await rebase(), true);
+            assert.strictEqual(
+                cloneHg("log", "-r", ".^", "-T", "{desc}"),
+                "main"
+            );
+            assert.strictEqual(await rebase(), false);
+
+            onMain("B\n1\n2\n3\nZ\n");
+            const before = tip();
+            await assert.rejects(rebase(), /aborted/);
+            assert.strictEqual(tip(), before);
+            assert.strictEqual(cloneHg("status"), "");
+            assert.ok(!fs.existsSync(path.join(clone, ".hg", "rebasestate")));
+        } finally {
+            model.close(cloneRepository);
+        }
+    });
+
     test("concurrent file lists do not get mixed up", async () => {
         const [a, b] = await Promise.all([
             repository.getCommitStatus(second),

@@ -1687,6 +1687,12 @@ export class Repository implements IDisposable, QuickDiffProvider {
     }
 
     @throttle
+    public async rebaseTopic(topic: string, branch: string): Promise<boolean> {
+        return await this.run(Operation.Commit, () =>
+            this.repository.rebaseTopic(topic, branch)
+        );
+    }
+
     public async editMessage(node: string, message: string): Promise<void> {
         await this.run(Operation.Commit, () =>
             this.repository.editMessage(node, message)

@@ -134,7 +134,12 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                 this.load(true)
             ),
             // context menu of a commit row: the argument comes from the webview
-            ...["copyHash", "copyMessage", "amendMessage"].map((type) =>
+            ...[
+                "copyHash",
+                "copyMessage",
+                "amendMessage",
+                "rebaseTopic",
+            ].map((type) =>
                 commands.registerCommand(`hg.commits.${type}`, (context) =>
                     this.onMessage({ type, node: context?.node })
                 )
@@ -625,6 +630,29 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
             case "copyMessage":
                 await env.clipboard.writeText(commit.desc);
                 return;
+            case "rebaseTopic": {
+                const { topic, branch } = commit;
+                if (!topic) {
+                    return;
+                }
+                const moved = await repository.rebaseTopic(topic, branch);
+                window.showInformationMessage(
+                    moved
+                        ? localize(
+                              "commits.rebased",
+                              "Topic {0} rebased onto {1}.",
+                              topic,
+                              branch
+                          )
+                        : localize(
+                              "commits.up to date",
+                              "Topic {0} is already on top of {1}.",
+                              topic,
+                              branch
+                          )
+                );
+                return;
+            }
             case "amendMessage": {
                 if (commit.phase === "public") {
                     return;

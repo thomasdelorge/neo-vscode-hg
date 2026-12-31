@@ -16,7 +16,7 @@
     "bugs": {
         "url": "https://github.com/thomasdelorge/neo-vscode-hg/issues"
     },
-    "version": "1.12.0",
+    "version": "1.13.0",
     "engines": {
         "vscode": "^1.86.0"
     },
@@ -373,6 +373,11 @@
                 "command": "hg.commits.amendMessage",
                 "title": "%command.commitsAmendMessage%",
                 "category": "Hg"
+            },
+            {
+                "command": "hg.commits.rebaseTopic",
+                "title": "%command.commitsRebaseTopic%",
+                "category": "Hg"
             }
         ],
         "views": {
@@ -634,6 +639,10 @@
                 },
                 {
                     "command": "hg.commits.amendMessage",
+                    "when": "false"
+                },
+                {
+                    "command": "hg.commits.rebaseTopic",
                     "when": "false"
                 }
             ],
@@ -949,6 +958,11 @@
                     "command": "hg.commits.amendMessage",
                     "when": "webviewId == hg.commits && webviewSection == commit && amendable",
                     "group": "edit@1"
+                },
+                {
+                    "command": "hg.commits.rebaseTopic",
+                    "when": "webviewId == hg.commits && webviewSection == commit && hasTopic",
+                    "group": "edit@2"
                 }
             ]
         },

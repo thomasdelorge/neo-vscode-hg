@@ -4,6 +4,7 @@
  *  Licensed under the MIT License. See LICENSE.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import * as cp from "child_process";
@@ -102,6 +103,7 @@ export interface ILogCommit {
     bookmarks: string[];
     // empty without the topic extension, and for public commits
     topic: string;
+    branch: string;
     author: string;
     date: [number, number];
     desc: string;
@@ -114,7 +116,7 @@ export type CommitLogQuery =
     | { type: "search"; text: string };
 
 const COMMIT_LOG_TEMPLATE =
-    "{dict(node, rev, p1node, p2node, phase, graphnode, activebookmark, bookmarks, topic=topic, author=author|person, date=date, desc=desc)|json}\\n";
+    "{dict(node, rev, p1node, p2node, phase, graphnode, activebookmark, bookmarks, topic=topic, branch=branch, author=author|person, date=date, desc=desc)|json}\\n";
 
 function quoteRevsetString(text: string): string {
     return `"${text.replace(/[\\"]/g, "\\$&")}"`;
@@ -1553,6 +1555,61 @@ export class Repository {
                 }
             ),
         };
+    }
+
+    // Moves the draft commits of a topic onto the head of their branch, or
+    // leaves everything as it was. False if they are there already.
+    async rebaseTopic(topic: string, branch: string): Promise<boolean> {
+        const state = path.join(this.repositoryRoot, ".hg", "rebasestate");
+        if (fs.existsSync(state)) {
+            // never abort a rebase we did not start
+            throw new Error("A rebase is already in progress.");
+        }
+        if ((await this.run(["status", "-q"])).stdout) {
+            throw new Error("Commit or shelve your changes first.");
+        }
+
+        const literal = (value: string) =>
+            quoteRevsetString(`literal:${value}`);
+        try {
+            await this.run([
+                "rebase",
+                "-s",
+                `roots(extra("topic", ${literal(
+                    topic
+                )}) and extra("branch", ${literal(
+                    branch
+                )}) and not public() and not obsolete())`,
+                "-d",
+                branch,
+                // merges what it can, never prompts, stops on any conflict
+                "--tool",
+                ":merge",
+                "--config",
+                "ui.interactive=no",
+                "--config",
+                "ui.origbackuppath=.hg/origbackups",
+                "--config",
+                "extensions.rebase=",
+            ]);
+        } catch (e) {
+            if (fs.existsSync(state)) {
+                await this.run([
+                    "rebase",
+                    "--abort",
+                    "--config",
+                    "extensions.rebase=",
+                ]);
+                throw new Error(
+                    `Conflicts: rebase of topic ${topic} onto ${branch} aborted, nothing changed.`
+                );
+            }
+            if (/nothing to rebase/.test(e.stdout)) {
+                return false;
+            }
+            throw e;
+        }
+        return true;
     }
 
     // needs the evolve extension, for "metaedit"

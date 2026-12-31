@@ -1,3 +1,9 @@
+# **v1.13.0**
+
+## What's New
+
+-   **Rebase Topic onto Branch Head** in the context menu of a commit with a topic. Any conflict aborts it and leaves the repository as it was
+
 # **v1.12.0**
 
 ## What's New

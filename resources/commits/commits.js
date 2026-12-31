@@ -129,6 +129,7 @@
             webviewSection: "commit",
             node: commit.node,
             amendable: commit.phase !== "public",
+            hasTopic: !!commit.topic,
         });
         if (commit.merge) el.classList.add("merge");
         el.setAttribute("aria-level", "1");
