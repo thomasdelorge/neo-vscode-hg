@@ -310,7 +310,9 @@ suite("commits view", () => {
         try {
             await cloneRepository.update(evil);
             // nothing to move: the call must only leave the name alone
-            await cloneRepository.rebaseTopic("none", evil).catch(() => undefined);
+            await cloneRepository
+                .rebaseTopic("none", evil)
+                .catch(() => undefined);
             assert.ok(!fs.existsSync(path.join(clone, "pwned")));
         } finally {
             model.close(cloneRepository);
