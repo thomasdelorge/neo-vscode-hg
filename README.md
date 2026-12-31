@@ -4,6 +4,22 @@
 
 Neo Hg is a fork of [Hg by Ben Crowl](https://github.com/mrcrowl/vscode-hg) that adds a [Commits view](#commits-view) to the Source Control sidebar: a commit graph with search, changed files and diffs. It requires VS Code 1.86 or later. Disable or uninstall the original Hg extension first, as the two can't run together; your `hg.*` settings carry over.
 
+This fork adds [topic](https://www.mercurial-scm.org/doc/evolution/tutorials/topic-tutorial.html) support.
+
+# Install / update
+
+Same command for both (`codium`, `cursor` or `code`):
+
+```sh
+curl -fLO https://github.com/thomasdelorge/neo-vscode-hg/releases/latest/download/neo-hg.vsix && codium --install-extension neo-hg.vsix --force
+```
+
+First install only: remove any other Hg extension, then reload the window.
+
+```sh
+codium --uninstall-extension mrcrowl.hg
+```
+
 # Prerequisites
 
 > **Note**: This extension leverages your

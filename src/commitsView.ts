@@ -24,7 +24,7 @@ const PAGE = 300;
 const REFRESH_DELAY = 400;
 const NULL_NODE = /^0+$/;
 // files in .hg and .hg/store which change with history, bookmarks or the working parent
-const HISTORY_FILES = /^(dirstate|bookmarks|bookmarks\.current|branch|00changelog\.(i|i\.a|n)|phaseroots|obsstore|sharedpath)$/;
+const HISTORY_FILES = /^(dirstate|bookmarks|bookmarks\.current|branch|topic|00changelog\.(i|i\.a|n)|phaseroots|obsstore|sharedpath)$/;
 
 type ViewName = "current" | "all" | "mine";
 
@@ -417,6 +417,7 @@ export class CommitsViewProvider implements WebviewViewProvider, Disposable {
                     workingParent: c.graphnode === "@",
                     active: c.activebookmark,
                     bookmarks: c.bookmarks,
+                    topic: c.topic,
                     author: c.author,
                     date: c.date[0],
                     desc: c.desc,

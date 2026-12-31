@@ -61,7 +61,7 @@ jobs:
 
             - name: Install Mercurial (Ubuntu)
               if: runner.os == 'Linux'
-              run: sudo apt-get update && sudo apt-get install -y mercurial
+              run: pipx install mercurial==7.2.6 && pipx inject mercurial hg-evolve
 
             - name: Install Mercurial (Windows)
               if: runner.os == 'Windows'

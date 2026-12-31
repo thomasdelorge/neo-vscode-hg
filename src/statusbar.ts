@@ -85,10 +85,12 @@ class ScopeStatusBar {
         }
 
         const label = (currentRef.ref.name || currentRef.ref.commit)!;
+        const topic = (!useBookmarks && currentRef.ref.topic) || "";
         const title =
             currentRef.icon +
             " " +
             label +
+            (topic ? `//${topic}` : "") +
             (this.repository.workingDirectoryGroup.resources.length > 0
                 ? "+"
                 : "") +

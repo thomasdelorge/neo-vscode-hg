@@ -100,6 +100,8 @@ export interface ILogCommit {
     graphnode: string;
     activebookmark: string;
     bookmarks: string[];
+    // empty without the topic extension, and for public commits
+    topic: string;
     author: string;
     date: [number, number];
     desc: string;
@@ -112,7 +114,7 @@ export type CommitLogQuery =
     | { type: "search"; text: string };
 
 const COMMIT_LOG_TEMPLATE =
-    "{dict(node, rev, p1node, p2node, phase, graphnode, activebookmark, bookmarks, author=author|person, date=date, desc=desc)|json}\\n";
+    "{dict(node, rev, p1node, p2node, phase, graphnode, activebookmark, bookmarks, topic=topic, author=author|person, date=date, desc=desc)|json}\\n";
 
 function quoteRevsetString(text: string): string {
     return `"${text.replace(/[\\"]/g, "\\$&")}"`;
@@ -129,8 +131,18 @@ function commitLogRevset(query: CommitLogQuery): string {
             return `sort(bookmark() and user(${quoteRevsetString(
                 `literal:${query.user}`
             )}), "-date")`;
-        case "search":
-            return `reverse(keyword(${quoteRevsetString(query.text)}))`;
+        case "search": {
+            // extra() is core Mercurial: topic() would fail without the extension
+            const topic = `re:(?i)${query.text.replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            )}`;
+            return `reverse(keyword(${quoteRevsetString(
+                query.text
+            )}) or (extra("topic", ${quoteRevsetString(
+                topic
+            )}) and not public()))`;
+        }
     }
 }
 
@@ -162,6 +174,8 @@ export interface Ref {
     type: RefType;
     name?: string;
     commit?: string;
+    // active topic of the working directory (topic extension)
+    topic?: string;
 }
 
 export interface Bookmark extends Ref {
@@ -1672,7 +1686,21 @@ export class Repository {
         // 	throw new Error('Error parsing working directory identify result');
         // }
 
-        return { name: branchName, commit: "", type: RefType.Branch };
+        // prints nothing without the topic extension
+        const { stdout: topic } = await this.run([
+            "log",
+            "-r",
+            "wdir()",
+            "-T",
+            "{topic}",
+        ]);
+
+        return {
+            name: branchName,
+            commit: "",
+            type: RefType.Branch,
+            topic: topic.trim(),
+        };
     }
 
     async getActiveBookmark(): Promise<Bookmark | undefined> {

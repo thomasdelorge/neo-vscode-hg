@@ -1,22 +1,22 @@
 {
     "name": "neo-hg",
-    "publisher": "msc24x",
+    "publisher": "thomasdelorge",
     "displayName": "Neo Hg",
     "description": "Mercurial source control with a commit graph",
     "galleryBanner": {
         "color": "#999999",
         "theme": "dark"
     },
-    "homepage": "https://github.com/msc24x/neo-vscode-hg#readme",
+    "homepage": "https://github.com/thomasdelorge/neo-vscode-hg#readme",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://github.com/msc24x/neo-vscode-hg.git"
+        "url": "https://github.com/thomasdelorge/neo-vscode-hg.git"
     },
     "bugs": {
-        "url": "https://github.com/msc24x/neo-vscode-hg/issues"
+        "url": "https://github.com/thomasdelorge/neo-vscode-hg/issues"
     },
-    "version": "1.10.0",
+    "version": "1.11.0",
     "engines": {
         "vscode": "^1.86.0"
     },

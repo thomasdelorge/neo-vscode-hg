@@ -377,3 +377,9 @@ input::placeholder {
     justify-content: center;
     color: var(--vscode-textLink-foreground);
 }
+
+.badge.topic {
+    color: var(--vscode-badge-background);
+    background: transparent;
+    border: 1px solid var(--vscode-badge-background);
+}

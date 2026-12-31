@@ -40,7 +40,7 @@ suite("hg", () => {
         cp.execSync("hg init", { cwd });
 
         // make sure hg is activated
-        const ext = extensions.getExtension("msc24x.neo-hg");
+        const ext = extensions.getExtension("thomasdelorge.neo-hg");
         hg = await ext?.activate();
         hg.tryOpenRepository(cwd);
 

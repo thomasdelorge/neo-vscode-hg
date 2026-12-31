@@ -67,7 +67,9 @@ suite("commits view", () => {
         hg("merge", side);
         merge = commit("merge");
 
-        model = await extensions.getExtension("msc24x.neo-hg")!.activate();
+        model = await extensions
+            .getExtension("thomasdelorge.neo-hg")!
+            .activate();
         const opened = eventToPromise(model.onDidOpenRepository);
         model.tryOpenRepository(cwd);
         repository = (await opened) as Repository;
@@ -126,6 +128,62 @@ suite("commits view", () => {
             10
         );
         assert.deepStrictEqual(none, []);
+    });
+
+    // needs the topic extension (hg-evolve); keep last-but-one commits intact
+    test("shows, searches and lists topics", async function () {
+        const hgrc = path.join(cwd, ".hg", "hgrc");
+        fs.writeFileSync(hgrc, "[extensions]\ntopic =\n");
+        try {
+            hg("--config", "extensions.topic=", "help", "topics");
+        } catch (e) {
+            fs.unlinkSync(hgrc);
+            this.skip();
+        }
+        // a second repository, so the other tests keep their history
+        const clone = realpath(tmp.dirSync().name);
+        hg("clone", "-q", "-U", cwd, clone);
+        const topicHg = (...args: string[]) =>
+            hg(
+                "-R",
+                clone,
+                "--cwd",
+                clone,
+                "--config",
+                "extensions.topic=",
+                ...args
+            );
+        topicHg("update", "-q", merge);
+        topicHg("topics", "My.Feature");
+        fs.writeFileSync(path.join(clone, "topic.txt"), "topic\n");
+        topicHg("commit", "-A", "-m", "on a topic");
+        fs.writeFileSync(
+            path.join(clone, ".hg", "hgrc"),
+            "[extensions]\ntopic =\n"
+        );
+        fs.unlinkSync(hgrc);
+
+        const opened = eventToPromise(model.onDidOpenRepository);
+        model.tryOpenRepository(clone);
+        const topicRepository = (await opened) as Repository;
+        try {
+            const all = await topicRepository.getCommitLog({ type: "all" }, 10);
+            assert.strictEqual(all[0].topic, "My.Feature");
+
+            const search = (text: string) =>
+                topicRepository.getCommitLog({ type: "search", text }, 10);
+            assert.strictEqual((await search("my.feat"))[0].node, all[0].node);
+            // the dot is not a regex wildcard
+            assert.deepStrictEqual(await search("my_feat"), []);
+
+            const refs = await topicRepository.getUpdateCandidates(
+                false,
+                false
+            );
+            assert.ok(refs.some((ref) => ref.name === "default//My.Feature"));
+        } finally {
+            model.close(topicRepository);
+        }
     });
 
     test("concurrent file lists do not get mixed up", async () => {

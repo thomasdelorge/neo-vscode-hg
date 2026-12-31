@@ -1,3 +1,13 @@
+# **v1.11.0**
+
+## What's New
+
+-   [Topics](https://www.mercurial-scm.org/doc/evolution/tutorials/topic-tutorial.html) support, when the `topic` extension is enabled: topic of each draft commit in the **Commits** view and its search, active topic in the status bar (`branch//topic`), **Update...** lists them as `branch//topic`
+
+## Changes
+
+-   New extension ID `thomasdelorge.neo-hg`. Uninstall any other Hg extension first
+
 # **v1.10.0**
 
 First release as **Neo Hg**, a fork of [Hg](https://github.com/mrcrowl/vscode-hg) by Ben Crowl.

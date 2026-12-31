@@ -130,6 +130,11 @@
         el.appendChild(
             row ? graph(row, commit) : element("span", "graph-space")
         );
+        if (commit.topic) {
+            const badge = element("span", "badge topic", commit.topic);
+            badge.title = `Topic ${commit.topic}`;
+            el.appendChild(badge);
+        }
         for (const name of commit.bookmarks) {
             const active = name === commit.active;
             const badge = element(
